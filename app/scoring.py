@@ -259,6 +259,10 @@ def score_mod_clox(
     model: dict[str, Any],
     threshold: float,
     strategy: str = "all",
+    lora_detector: Any | None = None,
+    task_family: str = "unknown",
+    context_before: str = "",
+    context_after: str = "",
 ) -> dict[str, Any]:
     char_probability = _char_probability(code, model)
     style_probability = _stylometric_probability(code)
@@ -286,6 +290,33 @@ def score_mod_clox(
             "benchmark": STRATEGY_BENCHMARKS[candidate_name],
         }
 
+    lora_probability = (
+        lora_detector.score(
+            code,
+            task_family,
+            {"model": "mod-clox", "strategies": candidates},
+            context_before,
+            context_after,
+        )
+        if lora_detector is not None
+        else None
+    )
+    candidates["lora_adapted"] = {
+        "status": "scored" if lora_probability is not None else "not_configured",
+        "ai_probability_estimate": lora_probability,
+        "human_probability_estimate": (
+            1.0 - lora_probability if lora_probability is not None else None
+        ),
+        "prediction": (
+            ("AI-like" if lora_probability >= threshold else "human-like")
+            if lora_probability is not None
+            else None
+        ),
+        "threshold": threshold,
+        "benchmark": None,
+        "calibration_status": "uncalibrated",
+    }
+
     selected_strategy = "char_stylo_mean" if strategy == "all" else strategy
     selected = candidates[selected_strategy]
     probability = selected["ai_probability_estimate"]
@@ -304,8 +335,9 @@ def score_mod_clox(
         consensus = "mixed"
     return {
         "model": "mod-clox",
-        "model_version": "mod-clox-candidate-strategies-v2",
+        "model_version": "mod-clox-candidate-strategies-v3",
         "status": status,
+        "task_family": task_family,
         "requested_strategy": strategy,
         "selected_strategy": selected_strategy,
         "ai_probability_estimate": probability,
@@ -336,10 +368,17 @@ def score_mod_clox(
 
 
 def score_clox(
-    files: list[dict[str, str]], model: dict[str, Any], threshold: float
+    files: list[dict[str, str]],
+    model: dict[str, Any],
+    threshold: float,
+    lora_detector: Any | None = None,
+    task_family: str = "unknown",
+    context_before: str = "",
+    context_after: str = "",
 ) -> dict[str, Any]:
     results: list[dict[str, Any]] = []
     scored_probabilities: list[float] = []
+    lora_probabilities: list[float] = []
 
     for file in files:
         path = file["path"]
@@ -376,17 +415,67 @@ def score_clox(
             continue
         probability = _char_probability(code, model)
         scored_probabilities.append(probability)
-        results.append(
-            {
-                "path": path,
+        file_result = {
+            "path": path,
+            "status": "scored",
+            "ai_probability_estimate": probability,
+            "prediction": "AI-like" if probability >= threshold else "human-like",
+        }
+        if lora_detector is not None:
+            lora_probability = lora_detector.score(
+                code,
+                task_family,
+                {
+                    "model": "clox",
+                    "ai_probability_estimate": probability,
+                },
+                context_before,
+                context_after,
+            )
+            lora_probabilities.append(lora_probability)
+            file_result["lora_adapted"] = {
                 "status": "scored",
-                "ai_probability_estimate": probability,
+                "ai_probability_estimate": lora_probability,
                 "prediction": (
-                    "AI-like" if probability >= threshold else "human-like"
+                    "AI-like" if lora_probability >= threshold else "human-like"
                 ),
+                "threshold": threshold,
+                "calibration_status": "uncalibrated",
             }
-        )
+        else:
+            file_result["lora_adapted"] = {
+                "status": "not_configured",
+                "ai_probability_estimate": None,
+                "prediction": None,
+                "threshold": threshold,
+                "calibration_status": "uncalibrated",
+            }
+        results.append(file_result)
 
+    lora_probability = (
+        fmean(lora_probabilities) if lora_probabilities else None
+    )
+    lora_result = {
+        "status": (
+            "scored"
+            if lora_probability is not None
+            else "not_configured"
+            if lora_detector is None
+            else "insufficient_evidence"
+        ),
+        "ai_probability_estimate": lora_probability,
+        "human_probability_estimate": (
+            1.0 - lora_probability if lora_probability is not None else None
+        ),
+        "prediction": (
+            ("AI-like" if lora_probability >= threshold else "human-like")
+            if lora_probability is not None
+            else None
+        ),
+        "threshold": threshold,
+        "calibration_status": "uncalibrated",
+        "scored_files": len(lora_probabilities),
+    }
     if not scored_probabilities:
         return {
             "model": "clox",
@@ -398,6 +487,7 @@ def score_clox(
             "threshold": threshold,
             "calibration_status": "uncalibrated",
             "scored_files": 0,
+            "lora_adapted": lora_result,
             "files": results,
         }
 
@@ -416,5 +506,6 @@ def score_clox(
             "project-level posterior"
         ),
         "scored_files": len(scored_probabilities),
+        "lora_adapted": lora_result,
         "files": results,
     }

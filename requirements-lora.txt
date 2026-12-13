@@ -1,0 +1,4 @@
+torch>=2.2
+transformers>=4.45,<5
+peft>=0.13,<1
+scikit-learn>=1.5

@@ -47,7 +47,7 @@ Project:
 }
 ```
 
-Responses include `ai_probability_estimate`, `human_probability_estimate`, `prediction`, the request threshold, `calibration_status`, model-specific evidence, and candidate agreement. With `strategy: "all"`, `mod-clox` returns all available candidate scores: `format_char_lr`, `pure_stylo_lr`, and `char_stylo_mean`. It also reports comment density and the known comment handling of each feature family. If a program is too short for the stylometric model, affected strategy outputs are `insufficient_evidence`. `GET /v1/models` lists all DSA report rows above 80% accuracy and marks which have packaged inference implementations; high-scoring source-transfer rows are evaluation-only.
+Responses include `ai_probability_estimate`, `human_probability_estimate`, `prediction`, the request threshold, `calibration_status`, model-specific evidence, and candidate agreement. With `strategy: "all"`, `mod-clox` returns `format_char_lr`, `pure_stylo_lr`, `char_stylo_mean`, and `lora_adapted`; the LoRA candidate is explicitly `not_configured` until a locally trained adapter is loaded. It also reports comment density and the known comment handling of each feature family. If a program is too short for the stylometric model, affected strategy outputs are `insufficient_evidence`. `GET /v1/models` lists all DSA report rows above 80% accuracy and marks which have packaged inference implementations; high-scoring source-transfer rows are evaluation-only.
 
 ## Model selection and reported results
 
@@ -72,10 +72,43 @@ The returned values are **uncalibrated model scores**, not validated probabiliti
 
 Use the API for research or cautious triage only. Do not use its scores as the sole basis for employment, academic, or disciplinary decisions. Require independent evidence, human review, a meaningful appeal process, and representative validation before any consequential use.
 
+## Local review and feedback workflow
+
+The optional review-capture API chunks submitted source with line spans and surrounding context, scores each chunk, and stores the source plus scores in local SQLite. It is **disabled by default**, has no authentication, and is for a trusted local instance only:
+
+```bash
+ENABLE_RESEARCH_CAPTURE=true \
+RESEARCH_DB_PATH=.research/review.sqlite3 \
+uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+`POST /v1/review-samples` accepts the selected model, `code`, `source_id`, `group_id`, `task_family`, `threshold`, and optional chunk sizing; each request is capped at 250 chunks. `group_id` must identify related sources (for example repository, author, or assignment) so the training script can keep that group out of both sides of a validation split. The endpoint returns chunk IDs, line ranges, context, and model outputs; **no target label is inferred or assigned**. Use `GET /v1/review-queue` and `GET /v1/review-samples/{sample_id}` to retrieve pending work. Submit a review with `POST /v1/review-chunks/{chunk_id}/labels`, supplying a label, its provenance (`verified_provenance`, `author_attestation`, `reviewer_inference`, or `teacher_pseudolabel`), confidence, reviewer ID, and optional note. A `verified_provenance` label also requires an evidence reference.
+
+The review database stores source code and is excluded from Git along with all of `.research/`. Do not enable capture on a public or untrusted network. A model score, reviewer guess, or teacher pseudo-label is not ground truth. Only binary `human_authored`/`ai_generated` labels marked `verified_provenance` or `author_attestation` with confidence at least 0.90 are considered eligible for supervised training; `verified_provenance` requires an evidence reference. Eligibility is not a claim that the labels are correct.
+
+## Optional task-specific LoRA adapters
+
+The tracked `train_lora.py` and `requirements-lora.txt` support separate `clox` and `mod-clox` adapters. Training refuses to proceed unless the review database contains eligible labels from at least five distinct groups per class for the selected task, and it uses a group-disjoint holdout. Teacher model scores are inputs/features only; they are never training targets. If the verified-label minimum is not met, **do not train**—collect provenance-backed labels first.
+
+```bash
+pip install -r requirements-lora.txt
+python train_lora.py \
+  --model mod-clox \
+  --database .research/review.sqlite3
+python train_lora.py \
+  --model clox \
+  --database .research/review.sqlite3
+CLOX_LORA_ADAPTER=.research/adapters/clox-lora \
+MOD_CLOX_LORA_ADAPTER=.research/adapters/mod-clox-lora \
+  uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+For `mod-clox`, select the adapter explicitly with `"strategy": "lora_adapted"` or compare it using `"strategy": "all"`. `clox` returns its adapter score beside the base score for each file and as a project aggregate. Adapter scores remain uncalibrated; a small validation split is not evidence of deployment reliability. The adapters, review DB, and training reports remain local and ignored by Git.
+
 ## Tests
 
 ```bash
 python -m unittest discover -s tests -v
 ```
 
-The local `.research/` archive contains the full analysis documents, research scripts, input datasets, and benchmark result files. It is intentionally excluded from Git.
+The local `.research/` archive contains the model card, analysis documents, research scripts, input datasets, benchmark outputs, review database, training reports, and adapter artifacts. It is intentionally excluded from Git.

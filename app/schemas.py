@@ -7,6 +7,7 @@ ModCloxStrategy = Literal[
     "format_char_lr",
     "pure_stylo_lr",
     "char_stylo_mean",
+    "lora_adapted",
 ]
 
 
@@ -19,6 +20,7 @@ class AnalyzeRequest(BaseModel):
     model: Literal["clox", "mod-clox"]
     threshold: float = Field(ge=0.0, le=1.0)
     strategy: ModCloxStrategy = "all"
+    task_family: str = Field(default="unknown", max_length=120)
     code: str | None = Field(default=None, max_length=500_000)
     files: list[CodeFile] | None = Field(default=None, max_length=100)
 

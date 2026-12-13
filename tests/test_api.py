@@ -1,8 +1,12 @@
+import os
+import tempfile
 import unittest
+from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
 from app.main import app
+from app.lora_text import format_lora_input
 
 
 PROGRAM = '''\
@@ -72,6 +76,7 @@ class ApiTests(unittest.TestCase):
             catalog = client.get("/v1/models").json()
             self.assertIn("clox", catalog)
             self.assertIn("mod-clox", catalog)
+            self.assertFalse(catalog["clox_lora_adapted"]["configured"])
             self.assertGreaterEqual(
                 len(catalog["mod-clox"]["research_candidates_over_80_accuracy"]),
                 40,
@@ -80,6 +85,11 @@ class ApiTests(unittest.TestCase):
                 len(catalog["mod-clox"]["available_strategies"]),
                 3,
             )
+            self.assertIn(
+                "lora_adapted",
+                catalog["mod-clox"]["selectable_strategies"],
+            )
+            self.assertFalse(catalog["mod-clox"]["lora_adapted"]["configured"])
 
     def test_mod_clox_requires_threshold_and_returns_candidates(self) -> None:
         with TestClient(app) as client:
@@ -103,7 +113,7 @@ class ApiTests(unittest.TestCase):
         self.assertIsNotNone(body["ai_probability_estimate"])
         self.assertEqual(body["calibration_status"], "uncalibrated")
         self.assertEqual(body["threshold"], 0.4)
-        self.assertEqual(len(body["strategies"]), 3)
+        self.assertEqual(len(body["strategies"]), 4)
 
     def test_clox_scores_project_files(self) -> None:
         code = PROGRAM + "\n# project helper\n"
@@ -121,6 +131,7 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(body["model"], "clox")
         self.assertEqual(body["scored_files"], 1)
         self.assertEqual(len(body["files"]), 1)
+        self.assertEqual(body["lora_adapted"]["status"], "not_configured")
         self.assertEqual(body["threshold"], 0.1)
         self.assertEqual(body["prediction"], "AI-like")
 
@@ -148,6 +159,25 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(body["selected_strategy"], "format_char_lr")
         self.assertEqual(body["prediction"], "AI-like")
         self.assertEqual(body["threshold"], 0.4)
+
+    def test_lora_strategy_is_explicitly_unavailable_until_configured(self) -> None:
+        with TestClient(app) as client:
+            response = client.post(
+                "/v1/analyze",
+                json={
+                    "model": "mod-clox",
+                    "code": PROGRAM,
+                    "threshold": 0.5,
+                    "strategy": "lora_adapted",
+                    "task_family": "array traversal",
+                },
+            )
+        self.assertEqual(response.status_code, 200)
+        body = response.json()
+        self.assertEqual(body["task_family"], "array traversal")
+        self.assertEqual(body["status"], "not_configured")
+        self.assertIsNone(body["ai_probability_estimate"])
+        self.assertEqual(body["selected_strategy"], "lora_adapted")
 
     def test_threshold_outside_probability_range_is_rejected(self) -> None:
         with TestClient(app) as client:
@@ -202,6 +232,110 @@ class ApiTests(unittest.TestCase):
         standard_body = benchmark_threshold_response.json()
         self.assertEqual(standard_body["prediction"], "human-like")
         self.assertEqual(standard_body["strategy_consensus"], "unanimous_human_like")
+
+    def test_research_capture_keeps_scores_separate_from_review_labels(self) -> None:
+        source = "\n".join(PROGRAM.splitlines() + ["# additional line"] * 28)
+        with tempfile.TemporaryDirectory() as directory:
+            with patch.dict(
+                os.environ,
+                {
+                    "ENABLE_RESEARCH_CAPTURE": "true",
+                    "RESEARCH_DB_PATH": f"{directory}/review.sqlite3",
+                },
+            ):
+                with TestClient(app) as client:
+                    response = client.post(
+                        "/v1/review-samples",
+                        json={
+                            "model": "mod-clox",
+                            "code": source,
+                            "source_id": "test-source",
+                            "group_id": "test-repository-and-task",
+                            "task_family": "basic arithmetic",
+                            "threshold": 0.5,
+                            "chunk_size_lines": 16,
+                            "overlap_lines": 4,
+                        },
+                    )
+                    self.assertEqual(response.status_code, 200, response.text)
+                    sample = response.json()
+                    self.assertGreaterEqual(len(sample["chunks"]), 2)
+                    self.assertTrue(
+                        all(chunk["latest_label"] is None for chunk in sample["chunks"])
+                    )
+                    first_chunk_id = sample["chunks"][0]["chunk_id"]
+                    missing_reference = client.post(
+                        f"/v1/review-chunks/{first_chunk_id}/labels",
+                        json={
+                            "target_label": "ai_generated",
+                            "label_source": "verified_provenance",
+                            "confidence": 0.99,
+                            "reviewer_id": "reviewer-1",
+                        },
+                    )
+                    self.assertEqual(missing_reference.status_code, 422)
+                    label_response = client.post(
+                        f"/v1/review-chunks/{first_chunk_id}/labels",
+                        json={
+                            "target_label": "ai_generated",
+                            "label_source": "verified_provenance",
+                            "confidence": 0.99,
+                            "reviewer_id": "reviewer-1",
+                            "evidence_reference": "provenance-record-123",
+                        },
+                    )
+                    self.assertEqual(label_response.status_code, 200)
+                    self.assertTrue(label_response.json()["training_eligible"])
+                    pseudo_label_response = client.post(
+                        f"/v1/review-chunks/{sample['chunks'][1]['chunk_id']}/labels",
+                        json={
+                            "target_label": "human_authored",
+                            "label_source": "teacher_pseudolabel",
+                            "confidence": 1.0,
+                            "reviewer_id": "teacher",
+                        },
+                    )
+                    self.assertEqual(pseudo_label_response.status_code, 200)
+                    self.assertFalse(
+                        pseudo_label_response.json()["training_eligible"]
+                    )
+                    stored = client.get(
+                        f"/v1/review-samples/{sample['sample_id']}"
+                    ).json()
+                    self.assertEqual(
+                        stored["chunks"][0]["latest_label"]["target_label"],
+                        "ai_generated",
+                    )
+                    self.assertEqual(
+                        client.get("/v1/review-queue").status_code,
+                        200,
+                    )
+
+    def test_review_capture_is_disabled_by_default(self) -> None:
+        with patch.dict(os.environ, {"ENABLE_RESEARCH_CAPTURE": ""}):
+            with TestClient(app) as client:
+                response = client.get("/v1/review-queue")
+        self.assertEqual(response.status_code, 503)
+
+    def test_lora_input_contains_teacher_scores_as_features(self) -> None:
+        prompt = format_lora_input(
+            "print(1)",
+            "introductory lab",
+            {
+                "strategies": {
+                    "format_char_lr": {"ai_probability_estimate": 0.3},
+                    "pure_stylo_lr": {"ai_probability_estimate": None},
+                    "char_stylo_mean": {"ai_probability_estimate": 0.4},
+                }
+            },
+            context_before="def solve():",
+            context_after="return result",
+        )
+        self.assertIn("features, not labels", prompt)
+        self.assertIn("format_char_lr=0.300000", prompt)
+        self.assertIn("pure_stylo_lr=unavailable", prompt)
+        self.assertIn("Context before chunk:\ndef solve():", prompt)
+        self.assertIn("Context after chunk:\nreturn result", prompt)
 
 
 if __name__ == "__main__":

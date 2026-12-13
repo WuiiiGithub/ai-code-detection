@@ -41,6 +41,54 @@ class ScoringTests(unittest.TestCase):
         self.assertGreaterEqual(result["ai_probability_estimate"], 0.0)
         self.assertLessEqual(result["ai_probability_estimate"], 1.0)
         self.assertEqual(result["calibration_status"], "uncalibrated")
+        self.assertEqual(result["lora_adapted"]["status"], "not_configured")
+
+    def test_clox_lora_candidate_uses_base_score_and_aggregates_files(self) -> None:
+        class FakeLoraDetector:
+            def __init__(self) -> None:
+                self.calls = []
+
+            def score(
+                self,
+                code,
+                task_family,
+                model_outputs,
+                context_before="",
+                context_after="",
+            ):
+                self.calls.append((task_family, model_outputs["model"]))
+                return 0.75
+
+        code = (
+            "def calculate_total(values):\n"
+            "    total = 0\n"
+            "    for value in values:\n"
+            "        total += value\n"
+            "    return total\n\n"
+            "def calculate_average(values):\n"
+            "    if not values:\n"
+            "        return 0\n"
+            "    return calculate_total(values) / len(values)\n"
+        )
+        detector = FakeLoraDetector()
+        result = score_clox(
+            [
+                {"path": "one.py", "code": code},
+                {"path": "two.py", "code": code},
+            ],
+            self.model,
+            0.5,
+            lora_detector=detector,
+            task_family="large project",
+        )
+        self.assertEqual(result["lora_adapted"]["status"], "scored")
+        self.assertEqual(result["lora_adapted"]["ai_probability_estimate"], 0.75)
+        self.assertEqual(result["lora_adapted"]["scored_files"], 2)
+        self.assertEqual(result["files"][0]["lora_adapted"]["prediction"], "AI-like")
+        self.assertEqual(
+            detector.calls,
+            [("large project", "clox"), ("large project", "clox")],
+        )
 
     def test_mod_clox_abstains_when_too_short_for_stylo(self) -> None:
         result = score_mod_clox(
@@ -97,8 +145,14 @@ if __name__ == "__main__":
         self.assertEqual(result["model"], "mod-clox")
         self.assertEqual(
             set(result["strategies"]),
-            {"format_char_lr", "pure_stylo_lr", "char_stylo_mean"},
+            {
+                "format_char_lr",
+                "pure_stylo_lr",
+                "char_stylo_mean",
+                "lora_adapted",
+            },
         )
+        self.assertEqual(result["strategies"]["lora_adapted"]["status"], "not_configured")
         self.assertAlmostEqual(
             result["ai_probability_estimate"]
             + result["human_probability_estimate"],

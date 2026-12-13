@@ -1,0 +1,293 @@
+from __future__ import annotations
+
+import ast
+import io
+import math
+import re
+import textwrap
+import tokenize
+from collections import Counter
+from pathlib import Path
+from statistics import fmean
+from typing import Any
+
+MIN_CLOX_CHARS = 100
+MIN_MOD_CLOX_LINES = 12
+THRESHOLD = 0.50
+
+STYLO_WEIGHTS = {
+    "type_ratio": 1.3688,
+    "fstrings": 0.9851,
+    "broad_exc": 0.6174,
+    "comps": 0.5820,
+    "doc_ratio": -0.8376,
+    "cmt_ratio": -0.2291,
+    "has_todo": -0.5213,
+    "cv_len": -0.1347,
+    "entropy": 0.3224,
+    "indent_c": 0.3752,
+}
+STYLO_BIAS = -0.9963
+
+
+def load_char_model(path: Path) -> dict[str, Any]:
+    from joblib import load
+
+    payload = load(path)
+    if not isinstance(payload, dict) or not {
+        "vectorizer",
+        "classifier",
+        "threshold",
+    }.issubset(payload):
+        raise ValueError(f"Invalid model artifact: {path}")
+    if 1 not in list(payload["classifier"].classes_):
+        raise ValueError(f"Model artifact has no positive class: {path}")
+    return payload
+
+
+def normalize_formatting(code: str) -> str:
+    try:
+        tree = ast.parse(textwrap.dedent(code).strip())
+        normalized = ast.unparse(tree)
+        return normalized.strip()
+    except (SyntaxError, ValueError, RecursionError):
+        return textwrap.dedent(code).strip()
+
+
+def _char_probability(code: str, model: dict[str, Any]) -> float:
+    normalized = normalize_formatting(code)
+    matrix = model["vectorizer"].transform([normalized])
+    classes = list(model["classifier"].classes_)
+    positive_index = classes.index(1)
+    probability = float(model["classifier"].predict_proba(matrix)[0][positive_index])
+    return min(1.0, max(0.0, probability))
+
+
+def _entropy(tokens: list[str]) -> float:
+    if not tokens:
+        return 0.0
+    counts = Counter(tokens)
+    total = len(tokens)
+    return -sum(
+        (count / total) * math.log2(count / total) for count in counts.values()
+    )
+
+
+def _python_tokens(code: str) -> list[str]:
+    tokens: list[str] = []
+    try:
+        for token in tokenize.generate_tokens(io.StringIO(code).readline):
+            if token.type not in {
+                tokenize.INDENT,
+                tokenize.DEDENT,
+                tokenize.NEWLINE,
+                tokenize.NL,
+                tokenize.COMMENT,
+                tokenize.ENCODING,
+            } and token.string:
+                tokens.append(token.string)
+    except (tokenize.TokenError, IndentationError, SyntaxError):
+        return []
+    return tokens
+
+
+def _indentation_consistency(lines: list[str]) -> float:
+    levels = [
+        len(line) - len(line.lstrip(" "))
+        for line in lines
+        if line.strip() and len(line) > len(line.lstrip(" "))
+    ]
+    if not levels:
+        return 0.0
+    return sum(level % 4 == 0 for level in levels) / len(levels)
+
+
+def _stylometric_probability(code: str) -> float | None:
+    try:
+        tree = ast.parse(code)
+    except (SyntaxError, ValueError, RecursionError):
+        return None
+
+    lines = [line for line in code.splitlines() if line.strip()]
+    line_count = len(lines)
+    if line_count < MIN_MOD_CLOX_LINES:
+        return None
+
+    lengths = [len(line.rstrip()) for line in lines]
+    mean_length = fmean(lengths)
+    std_length = math.sqrt(
+        sum((length - mean_length) ** 2 for length in lengths) / line_count
+    )
+    functions = [
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+    ]
+    args = [
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.arg)
+    ]
+    typed_args = sum(arg.annotation is not None for arg in args)
+    typed_returns = sum(function.returns is not None for function in functions)
+    total_comprehensions = sum(
+        isinstance(
+            node,
+            (ast.ListComp, ast.DictComp, ast.SetComp, ast.GeneratorExp),
+        )
+        for node in ast.walk(tree)
+    )
+    broad_exceptions = sum(
+        isinstance(node, ast.ExceptHandler)
+        and (
+            node.type is None
+            or isinstance(node.type, ast.Name)
+            and node.type.id in {"Exception", "BaseException"}
+        )
+        for node in ast.walk(tree)
+    )
+    fstring_count = sum(
+        isinstance(node, ast.JoinedStr) for node in ast.walk(tree)
+    )
+    docstring_count = sum(bool(ast.get_docstring(function)) for function in functions)
+    comment_lines = sum(line.strip().startswith("#") for line in lines)
+    has_todo = re.search(
+        r"#\s*(TODO|FIXME|HACK|XXX)\b", code, re.IGNORECASE
+    ) is not None
+
+    features = {
+        "type_ratio": (typed_args + typed_returns)
+        / max(1, len(args) + len(functions)),
+        "fstrings": min(1.0, fstring_count / line_count * 10),
+        "broad_exc": min(1.0, broad_exceptions / line_count * 20),
+        "comps": min(1.0, total_comprehensions / line_count * 20),
+        "doc_ratio": docstring_count / max(1, len(functions)),
+        "cmt_ratio": comment_lines / line_count,
+        "has_todo": float(has_todo),
+        "cv_len": std_length / max(1.0, mean_length),
+        "entropy": _entropy(_python_tokens(code)) / 8.0,
+        "indent_c": _indentation_consistency(lines),
+    }
+    logit = sum(STYLO_WEIGHTS[name] * features[name] for name in STYLO_WEIGHTS)
+    logit += STYLO_BIAS
+    return 1.0 / (1.0 + math.exp(-max(-40.0, min(40.0, logit))))
+
+
+def score_mod_clox(code: str, model: dict[str, Any]) -> dict[str, Any]:
+    char_probability = _char_probability(code, model)
+    style_probability = _stylometric_probability(code)
+    if style_probability is None:
+        return {
+            "model": "mod-clox",
+            "model_version": "mod-clox-char-stylo-v1",
+            "status": "insufficient_evidence",
+            "ai_probability_estimate": None,
+            "human_probability_estimate": None,
+            "prediction": None,
+            "threshold": THRESHOLD,
+            "calibration_status": "uncalibrated",
+            "evidence": {
+                "char_format_lr_score": char_probability,
+                "stylometric_score": None,
+                "required_non_empty_lines": MIN_MOD_CLOX_LINES,
+            },
+        }
+
+    probability = (char_probability + style_probability) / 2.0
+    return {
+        "model": "mod-clox",
+        "model_version": "mod-clox-char-stylo-v1",
+        "status": "scored",
+        "ai_probability_estimate": probability,
+        "human_probability_estimate": 1.0 - probability,
+        "prediction": "AI-like" if probability >= THRESHOLD else "human-like",
+        "threshold": THRESHOLD,
+        "calibration_status": "uncalibrated",
+        "evidence": {
+            "char_format_lr_score": char_probability,
+            "stylometric_score": style_probability,
+            "combination": "arithmetic mean; benchmark threshold 0.50",
+        },
+    }
+
+
+def score_clox(
+    files: list[dict[str, str]], model: dict[str, Any]
+) -> dict[str, Any]:
+    results: list[dict[str, Any]] = []
+    scored_probabilities: list[float] = []
+
+    for file in files:
+        path = file["path"]
+        code = file["code"]
+        suffix = Path(path).suffix.casefold()
+        if suffix and suffix not in {".py", ".pyi"}:
+            results.append(
+                {
+                    "path": path,
+                    "status": "unsupported_language",
+                    "ai_probability_estimate": None,
+                }
+            )
+            continue
+        if len(code.strip()) < MIN_CLOX_CHARS:
+            results.append(
+                {
+                    "path": path,
+                    "status": "insufficient_evidence",
+                    "ai_probability_estimate": None,
+                }
+            )
+            continue
+        try:
+            ast.parse(code)
+        except (SyntaxError, ValueError, RecursionError):
+            results.append(
+                {
+                    "path": path,
+                    "status": "unsupported_or_unparseable_python",
+                    "ai_probability_estimate": None,
+                }
+            )
+            continue
+        probability = _char_probability(code, model)
+        scored_probabilities.append(probability)
+        results.append(
+            {
+                "path": path,
+                "status": "scored",
+                "ai_probability_estimate": probability,
+            }
+        )
+
+    if not scored_probabilities:
+        return {
+            "model": "clox",
+            "model_version": "clox-char-format-lr-v1",
+            "status": "insufficient_evidence",
+            "ai_probability_estimate": None,
+            "human_probability_estimate": None,
+            "prediction": None,
+            "threshold": THRESHOLD,
+            "calibration_status": "uncalibrated",
+            "scored_files": 0,
+            "files": results,
+        }
+
+    probability = fmean(scored_probabilities)
+    return {
+        "model": "clox",
+        "model_version": "clox-char-format-lr-v1",
+        "status": "scored",
+        "ai_probability_estimate": probability,
+        "human_probability_estimate": 1.0 - probability,
+        "prediction": "AI-like" if probability >= THRESHOLD else "human-like",
+        "threshold": THRESHOLD,
+        "calibration_status": "uncalibrated",
+        "aggregation": (
+            "arithmetic mean of per-file model scores; not calibrated as a "
+            "project-level posterior"
+        ),
+        "scored_files": len(scored_probabilities),
+        "files": results,
+    }

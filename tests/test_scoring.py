@@ -1,0 +1,103 @@
+import unittest
+from pathlib import Path
+
+from app.scoring import load_char_model, score_clox, score_mod_clox
+
+MODEL_PATH = (
+    Path(__file__).resolve().parents[1]
+    / "models"
+    / "clox_char_format_lr.joblib"
+)
+
+
+class ScoringTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.model = load_char_model(MODEL_PATH)
+
+    def test_clox_returns_file_scores_and_project_aggregate(self) -> None:
+        result = score_clox(
+            [
+                {
+                    "path": "main.py",
+                    "code": (
+                        "def calculate_total(values):\n"
+                        "    total = 0\n"
+                        "    for value in values:\n"
+                        "        total += value\n"
+                        "    return total\n\n"
+                        "def calculate_average(values):\n"
+                        "    if not values:\n"
+                        "        return 0\n"
+                        "    return calculate_total(values) / len(values)\n"
+                    ),
+                }
+            ],
+            self.model,
+        )
+        self.assertEqual(result["status"], "scored")
+        self.assertEqual(result["scored_files"], 1)
+        self.assertGreaterEqual(result["ai_probability_estimate"], 0.0)
+        self.assertLessEqual(result["ai_probability_estimate"], 1.0)
+        self.assertEqual(result["calibration_status"], "uncalibrated")
+
+    def test_mod_clox_abstains_when_too_short_for_stylo(self) -> None:
+        result = score_mod_clox("print(sum(map(int, input().split())))", self.model)
+        self.assertEqual(result["status"], "insufficient_evidence")
+        self.assertIsNone(result["ai_probability_estimate"])
+        self.assertIsNotNone(result["evidence"]["char_format_lr_score"])
+
+    def test_clox_does_not_score_unparseable_python_text(self) -> None:
+        result = score_clox(
+            [{"path": "broken.py", "code": "const value = 1;\n" * 10}],
+            self.model,
+        )
+        self.assertEqual(result["status"], "insufficient_evidence")
+        self.assertEqual(
+            result["files"][0]["status"],
+            "unsupported_or_unparseable_python",
+        )
+        self.assertIsNone(result["ai_probability_estimate"])
+
+    def test_clox_rejects_non_python_extensions(self) -> None:
+        result = score_clox(
+            [{"path": "script.js", "code": "value = 1\n" * 20}],
+            self.model,
+        )
+        self.assertEqual(result["files"][0]["status"], "unsupported_language")
+        self.assertIsNone(result["ai_probability_estimate"])
+
+    def test_mod_clox_scores_supported_program(self) -> None:
+        code = '''\
+def solve():
+    n = int(input())
+    values = list(map(int, input().split()))
+    total = 0
+    for value in values:
+        if value > 0:
+            total += value
+    if n == 0:
+        print(0)
+    else:
+        average = total / n
+        print(average)
+
+if __name__ == "__main__":
+    solve()
+'''
+        result = score_mod_clox(code, self.model)
+        self.assertEqual(result["status"], "scored")
+        self.assertEqual(result["model"], "mod-clox")
+        self.assertAlmostEqual(
+            result["ai_probability_estimate"]
+            + result["human_probability_estimate"],
+            1.0,
+        )
+        self.assertEqual(
+            result["evidence"]["combination"],
+            "arithmetic mean; benchmark threshold 0.50",
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()

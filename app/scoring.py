@@ -13,7 +13,72 @@ from typing import Any
 
 MIN_CLOX_CHARS = 100
 MIN_MOD_CLOX_LINES = 12
-THRESHOLD = 0.50
+
+STRATEGY_BENCHMARKS = {
+    "format_char_lr": {
+        "evaluation_threshold": 0.50,
+        "evaluations": [
+            {
+                "dataset": "Python DSA corpus",
+                "human_support": 114,
+                "positive_support": 20,
+                "accuracy": 0.866,
+                "ai_f1": 0.438,
+                "false_positive_rate": 0.044,
+            },
+            {
+                "dataset": "Extended DSA",
+                "human_support": 114,
+                "positive_support": 28,
+                "accuracy": 0.866,
+                "ai_f1": 0.596,
+                "false_positive_rate": 0.044,
+            },
+        ],
+    },
+    "pure_stylo_lr": {
+        "evaluation_threshold": 0.60,
+        "evaluations": [
+            {
+                "dataset": "Python DSA corpus",
+                "human_support": 114,
+                "positive_support": 20,
+                "accuracy": 0.888,
+                "ai_f1": 0.400,
+                "false_positive_rate": 0.000,
+            },
+            {
+                "dataset": "Extended DSA",
+                "human_support": 114,
+                "positive_support": 28,
+                "accuracy": 0.852,
+                "ai_f1": 0.400,
+                "false_positive_rate": 0.000,
+            },
+        ],
+    },
+    "char_stylo_mean": {
+        "evaluation_threshold": 0.50,
+        "evaluations": [
+            {
+                "dataset": "Python DSA corpus",
+                "human_support": 114,
+                "positive_support": 20,
+                "accuracy": 0.933,
+                "ai_f1": 0.727,
+                "false_positive_rate": 0.009,
+            },
+            {
+                "dataset": "Extended DSA",
+                "human_support": 114,
+                "positive_support": 28,
+                "accuracy": 0.901,
+                "ai_f1": 0.682,
+                "false_positive_rate": 0.009,
+            },
+        ],
+    },
+}
 
 STYLO_WEIGHTS = {
     "type_ratio": 1.3688,
@@ -61,6 +126,22 @@ def _char_probability(code: str, model: dict[str, Any]) -> float:
     positive_index = classes.index(1)
     probability = float(model["classifier"].predict_proba(matrix)[0][positive_index])
     return min(1.0, max(0.0, probability))
+
+
+def _comment_diagnostics(code: str) -> dict[str, Any]:
+    lines = [line for line in code.splitlines() if line.strip()]
+    comment_lines = [line for line in lines if line.lstrip().startswith("#")]
+    return {
+        "non_empty_lines": len(lines),
+        "full_line_comments": len(comment_lines),
+        "comment_line_ratio": len(comment_lines) / max(1, len(lines)),
+        "comment_char_ratio": sum(len(line.strip()) for line in comment_lines)
+        / max(1, len(code)),
+        "character_model_comment_handling": (
+            "AST formatting normalization removes comments"
+        ),
+        "stylometric_comment_ratio_weight": STYLO_WEIGHTS["cmt_ratio"],
+    }
 
 
 def _entropy(tokens: list[str]) -> float:
@@ -173,46 +254,89 @@ def _stylometric_probability(code: str) -> float | None:
     return 1.0 / (1.0 + math.exp(-max(-40.0, min(40.0, logit))))
 
 
-def score_mod_clox(code: str, model: dict[str, Any]) -> dict[str, Any]:
+def score_mod_clox(
+    code: str,
+    model: dict[str, Any],
+    threshold: float,
+    strategy: str = "all",
+) -> dict[str, Any]:
     char_probability = _char_probability(code, model)
     style_probability = _stylometric_probability(code)
-    if style_probability is None:
-        return {
-            "model": "mod-clox",
-            "model_version": "mod-clox-char-stylo-v1",
-            "status": "insufficient_evidence",
-            "ai_probability_estimate": None,
-            "human_probability_estimate": None,
-            "prediction": None,
-            "threshold": THRESHOLD,
-            "calibration_status": "uncalibrated",
-            "evidence": {
-                "char_format_lr_score": char_probability,
-                "stylometric_score": None,
-                "required_non_empty_lines": MIN_MOD_CLOX_LINES,
-            },
+    component_scores = {
+        "format_char_lr": char_probability,
+        "pure_stylo_lr": style_probability,
+        "char_stylo_mean": (
+            (char_probability + style_probability) / 2.0
+            if style_probability is not None
+            else None
+        ),
+    }
+    candidates = {}
+    for candidate_name, score in component_scores.items():
+        candidates[candidate_name] = {
+            "status": "scored" if score is not None else "insufficient_evidence",
+            "ai_probability_estimate": score,
+            "human_probability_estimate": 1.0 - score if score is not None else None,
+            "prediction": (
+                ("AI-like" if score >= threshold else "human-like")
+                if score is not None
+                else None
+            ),
+            "threshold": threshold,
+            "benchmark": STRATEGY_BENCHMARKS[candidate_name],
         }
 
-    probability = (char_probability + style_probability) / 2.0
+    selected_strategy = "char_stylo_mean" if strategy == "all" else strategy
+    selected = candidates[selected_strategy]
+    probability = selected["ai_probability_estimate"]
+    status = selected["status"]
+    predictions = [
+        candidate["prediction"]
+        for candidate in candidates.values()
+        if candidate["prediction"] is not None
+    ]
+    distinct_predictions = set(predictions)
+    if not distinct_predictions:
+        consensus = "insufficient_evidence"
+    elif len(distinct_predictions) == 1:
+        consensus = f"unanimous_{predictions[0].replace('-', '_')}"
+    else:
+        consensus = "mixed"
     return {
         "model": "mod-clox",
-        "model_version": "mod-clox-char-stylo-v1",
-        "status": "scored",
+        "model_version": "mod-clox-candidate-strategies-v2",
+        "status": status,
+        "requested_strategy": strategy,
+        "selected_strategy": selected_strategy,
         "ai_probability_estimate": probability,
-        "human_probability_estimate": 1.0 - probability,
-        "prediction": "AI-like" if probability >= THRESHOLD else "human-like",
-        "threshold": THRESHOLD,
+        "human_probability_estimate": (
+            1.0 - probability if probability is not None else None
+        ),
+        "prediction": selected["prediction"],
+        "threshold": threshold,
         "calibration_status": "uncalibrated",
+        "strategy_consensus": consensus,
+        "strategies": candidates,
+        "comment_diagnostics": _comment_diagnostics(code),
         "evidence": {
             "char_format_lr_score": char_probability,
             "stylometric_score": style_probability,
-            "combination": "arithmetic mean; benchmark threshold 0.50",
+            "stylometric_comment_ratio_weight": STYLO_WEIGHTS["cmt_ratio"],
+            "char_model_comment_handling": (
+                "AST formatting normalization removes comments"
+            ),
+            "combination": (
+                "arithmetic mean of character-LR and stylometric scores"
+                if style_probability is not None
+                else "hybrid unavailable because stylometric evidence is insufficient"
+            ),
+            "required_non_empty_lines_for_stylo": MIN_MOD_CLOX_LINES,
         },
     }
 
 
 def score_clox(
-    files: list[dict[str, str]], model: dict[str, Any]
+    files: list[dict[str, str]], model: dict[str, Any], threshold: float
 ) -> dict[str, Any]:
     results: list[dict[str, Any]] = []
     scored_probabilities: list[float] = []
@@ -257,6 +381,9 @@ def score_clox(
                 "path": path,
                 "status": "scored",
                 "ai_probability_estimate": probability,
+                "prediction": (
+                    "AI-like" if probability >= threshold else "human-like"
+                ),
             }
         )
 
@@ -268,7 +395,7 @@ def score_clox(
             "ai_probability_estimate": None,
             "human_probability_estimate": None,
             "prediction": None,
-            "threshold": THRESHOLD,
+            "threshold": threshold,
             "calibration_status": "uncalibrated",
             "scored_files": 0,
             "files": results,
@@ -281,8 +408,8 @@ def score_clox(
         "status": "scored",
         "ai_probability_estimate": probability,
         "human_probability_estimate": 1.0 - probability,
-        "prediction": "AI-like" if probability >= THRESHOLD else "human-like",
-        "threshold": THRESHOLD,
+        "prediction": "AI-like" if probability >= threshold else "human-like",
+        "threshold": threshold,
         "calibration_status": "uncalibrated",
         "aggregation": (
             "arithmetic mean of per-file model scores; not calibrated as a "

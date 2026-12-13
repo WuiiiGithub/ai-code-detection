@@ -34,6 +34,7 @@ class ScoringTests(unittest.TestCase):
                 }
             ],
             self.model,
+            0.8,
         )
         self.assertEqual(result["status"], "scored")
         self.assertEqual(result["scored_files"], 1)
@@ -42,7 +43,11 @@ class ScoringTests(unittest.TestCase):
         self.assertEqual(result["calibration_status"], "uncalibrated")
 
     def test_mod_clox_abstains_when_too_short_for_stylo(self) -> None:
-        result = score_mod_clox("print(sum(map(int, input().split())))", self.model)
+        result = score_mod_clox(
+            "print(sum(map(int, input().split())))",
+            self.model,
+            0.5,
+        )
         self.assertEqual(result["status"], "insufficient_evidence")
         self.assertIsNone(result["ai_probability_estimate"])
         self.assertIsNotNone(result["evidence"]["char_format_lr_score"])
@@ -51,6 +56,7 @@ class ScoringTests(unittest.TestCase):
         result = score_clox(
             [{"path": "broken.py", "code": "const value = 1;\n" * 10}],
             self.model,
+            0.5,
         )
         self.assertEqual(result["status"], "insufficient_evidence")
         self.assertEqual(
@@ -63,6 +69,7 @@ class ScoringTests(unittest.TestCase):
         result = score_clox(
             [{"path": "script.js", "code": "value = 1\n" * 20}],
             self.model,
+            0.5,
         )
         self.assertEqual(result["files"][0]["status"], "unsupported_language")
         self.assertIsNone(result["ai_probability_estimate"])
@@ -85,9 +92,13 @@ def solve():
 if __name__ == "__main__":
     solve()
 '''
-        result = score_mod_clox(code, self.model)
+        result = score_mod_clox(code, self.model, 0.5)
         self.assertEqual(result["status"], "scored")
         self.assertEqual(result["model"], "mod-clox")
+        self.assertEqual(
+            set(result["strategies"]),
+            {"format_char_lr", "pure_stylo_lr", "char_stylo_mean"},
+        )
         self.assertAlmostEqual(
             result["ai_probability_estimate"]
             + result["human_probability_estimate"],
@@ -95,7 +106,7 @@ if __name__ == "__main__":
         )
         self.assertEqual(
             result["evidence"]["combination"],
-            "arithmetic mean; benchmark threshold 0.50",
+            "arithmetic mean of character-LR and stylometric scores",
         )
 
 

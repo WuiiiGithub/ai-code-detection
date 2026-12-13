@@ -1,0 +1,882 @@
+[
+  {
+    "dataset": "DSA corpus",
+    "strategy": "Codect+Stylo",
+    "human_support": 276,
+    "positive_support": 60,
+    "accuracy": 0.801,
+    "ai_precision": 0.36,
+    "ai_recall": 0.15,
+    "ai_f1": 0.212,
+    "false_positive_rate": 0.058,
+    "confusion_tn_fp_fn_tp": [
+      260,
+      16,
+      51,
+      9
+    ],
+    "scoring_strategy": null,
+    "available_for_scoring": false,
+    "availability_note": "Evaluation-only: no reusable inference artifact is packaged for this result."
+  },
+  {
+    "dataset": "Python DSA corpus",
+    "strategy": "Format-char LR",
+    "human_support": 114,
+    "positive_support": 20,
+    "accuracy": 0.866,
+    "ai_precision": 0.583,
+    "ai_recall": 0.35,
+    "ai_f1": 0.438,
+    "false_positive_rate": 0.044,
+    "confusion_tn_fp_fn_tp": [
+      109,
+      5,
+      13,
+      7
+    ],
+    "scoring_strategy": "format_char_lr",
+    "available_for_scoring": true,
+    "availability_note": "Scored by a packaged mod-clox strategy; listed here with its benchmark support."
+  },
+  {
+    "dataset": "Python DSA corpus",
+    "strategy": "Pure Stylo LR",
+    "human_support": 114,
+    "positive_support": 20,
+    "accuracy": 0.888,
+    "ai_precision": 1.0,
+    "ai_recall": 0.25,
+    "ai_f1": 0.4,
+    "false_positive_rate": 0.0,
+    "confusion_tn_fp_fn_tp": [
+      114,
+      0,
+      15,
+      5
+    ],
+    "scoring_strategy": "pure_stylo_lr",
+    "available_for_scoring": true,
+    "availability_note": "Scored by a packaged mod-clox strategy; listed here with its benchmark support."
+  },
+  {
+    "dataset": "Python DSA corpus",
+    "strategy": "Char+Stylo",
+    "human_support": 114,
+    "positive_support": 20,
+    "accuracy": 0.933,
+    "ai_precision": 0.923,
+    "ai_recall": 0.6,
+    "ai_f1": 0.727,
+    "false_positive_rate": 0.009,
+    "confusion_tn_fp_fn_tp": [
+      113,
+      1,
+      8,
+      12
+    ],
+    "scoring_strategy": "char_stylo_mean",
+    "available_for_scoring": true,
+    "availability_note": "Scored by a packaged mod-clox strategy; listed here with its benchmark support."
+  },
+  {
+    "dataset": "Extended DSA",
+    "strategy": "Codect+Stylo",
+    "human_support": 114,
+    "positive_support": 28,
+    "accuracy": 0.803,
+    "ai_precision": 0.5,
+    "ai_recall": 0.321,
+    "ai_f1": 0.391,
+    "false_positive_rate": 0.079,
+    "confusion_tn_fp_fn_tp": [
+      105,
+      9,
+      19,
+      9
+    ],
+    "scoring_strategy": null,
+    "available_for_scoring": false,
+    "availability_note": "Evaluation-only: no reusable inference artifact is packaged for this result."
+  },
+  {
+    "dataset": "Extended DSA",
+    "strategy": "Format-char LR",
+    "human_support": 114,
+    "positive_support": 28,
+    "accuracy": 0.866,
+    "ai_precision": 0.737,
+    "ai_recall": 0.5,
+    "ai_f1": 0.596,
+    "false_positive_rate": 0.044,
+    "confusion_tn_fp_fn_tp": [
+      109,
+      5,
+      14,
+      14
+    ],
+    "scoring_strategy": "format_char_lr",
+    "available_for_scoring": true,
+    "availability_note": "Scored by a packaged mod-clox strategy; listed here with its benchmark support."
+  },
+  {
+    "dataset": "Extended DSA",
+    "strategy": "Pure Stylo LR",
+    "human_support": 114,
+    "positive_support": 28,
+    "accuracy": 0.852,
+    "ai_precision": 1.0,
+    "ai_recall": 0.25,
+    "ai_f1": 0.4,
+    "false_positive_rate": 0.0,
+    "confusion_tn_fp_fn_tp": [
+      114,
+      0,
+      21,
+      7
+    ],
+    "scoring_strategy": "pure_stylo_lr",
+    "available_for_scoring": true,
+    "availability_note": "Scored by a packaged mod-clox strategy; listed here with its benchmark support."
+  },
+  {
+    "dataset": "Extended DSA",
+    "strategy": "Char+Stylo",
+    "human_support": 114,
+    "positive_support": 28,
+    "accuracy": 0.901,
+    "ai_precision": 0.938,
+    "ai_recall": 0.536,
+    "ai_f1": 0.682,
+    "false_positive_rate": 0.009,
+    "confusion_tn_fp_fn_tp": [
+      113,
+      1,
+      13,
+      15
+    ],
+    "scoring_strategy": "char_stylo_mean",
+    "available_for_scoring": true,
+    "availability_note": "Scored by a packaged mod-clox strategy; listed here with its benchmark support."
+  },
+  {
+    "dataset": "Leave-one-repository-out features",
+    "strategy": "all_with_type",
+    "human_support": 107,
+    "positive_support": 28,
+    "accuracy": 0.822,
+    "ai_precision": 0.567,
+    "ai_recall": 0.607,
+    "ai_f1": 0.586,
+    "false_positive_rate": 0.121,
+    "confusion_tn_fp_fn_tp": [
+      94,
+      13,
+      11,
+      17
+    ],
+    "scoring_strategy": null,
+    "available_for_scoring": false,
+    "availability_note": "Evaluation-only: no reusable inference artifact is packaged for this result."
+  },
+  {
+    "dataset": "Frozen Python DSA",
+    "strategy": "char_raw",
+    "human_support": 114,
+    "positive_support": 20,
+    "accuracy": 0.873,
+    "ai_precision": 0.714,
+    "ai_recall": 0.25,
+    "ai_f1": 0.37,
+    "false_positive_rate": 0.018,
+    "confusion_tn_fp_fn_tp": [
+      112,
+      2,
+      15,
+      5
+    ],
+    "scoring_strategy": null,
+    "available_for_scoring": false,
+    "availability_note": "Evaluation-only: no reusable inference artifact is packaged for this result."
+  },
+  {
+    "dataset": "Frozen Python DSA",
+    "strategy": "char_format",
+    "human_support": 114,
+    "positive_support": 20,
+    "accuracy": 0.866,
+    "ai_precision": 0.583,
+    "ai_recall": 0.35,
+    "ai_f1": 0.438,
+    "false_positive_rate": 0.044,
+    "confusion_tn_fp_fn_tp": [
+      109,
+      5,
+      13,
+      7
+    ],
+    "scoring_strategy": null,
+    "available_for_scoring": false,
+    "availability_note": "Evaluation-only: no reusable inference artifact is packaged for this result."
+  },
+  {
+    "dataset": "Frozen Python DSA",
+    "strategy": "char_alpha",
+    "human_support": 114,
+    "positive_support": 20,
+    "accuracy": 0.873,
+    "ai_precision": 0.6,
+    "ai_recall": 0.45,
+    "ai_f1": 0.514,
+    "false_positive_rate": 0.053,
+    "confusion_tn_fp_fn_tp": [
+      108,
+      6,
+      11,
+      9
+    ],
+    "scoring_strategy": null,
+    "available_for_scoring": false,
+    "availability_note": "Evaluation-only: no reusable inference artifact is packaged for this result."
+  },
+  {
+    "dataset": "ChatGPT_to_Gemini",
+    "strategy": "raw_char",
+    "human_support": 107,
+    "positive_support": 13,
+    "accuracy": 0.908,
+    "ai_precision": 0.667,
+    "ai_recall": 0.308,
+    "ai_f1": 0.421,
+    "false_positive_rate": 0.019,
+    "confusion_tn_fp_fn_tp": [
+      105,
+      2,
+      9,
+      4
+    ],
+    "scoring_strategy": null,
+    "available_for_scoring": false,
+    "availability_note": "Evaluation-only: no reusable inference artifact is packaged for this result."
+  },
+  {
+    "dataset": "ChatGPT_to_Gemini",
+    "strategy": "token_shape",
+    "human_support": 107,
+    "positive_support": 13,
+    "accuracy": 0.908,
+    "ai_precision": 0.55,
+    "ai_recall": 0.846,
+    "ai_f1": 0.667,
+    "false_positive_rate": 0.084,
+    "confusion_tn_fp_fn_tp": [
+      98,
+      9,
+      2,
+      11
+    ],
+    "scoring_strategy": null,
+    "available_for_scoring": false,
+    "availability_note": "Evaluation-only: no reusable inference artifact is packaged for this result."
+  },
+  {
+    "dataset": "ChatGPT_to_Gemini",
+    "strategy": "ast_shape",
+    "human_support": 107,
+    "positive_support": 13,
+    "accuracy": 0.892,
+    "ai_precision": 0.5,
+    "ai_recall": 0.769,
+    "ai_f1": 0.606,
+    "false_positive_rate": 0.093,
+    "confusion_tn_fp_fn_tp": [
+      97,
+      10,
+      3,
+      10
+    ],
+    "scoring_strategy": null,
+    "available_for_scoring": false,
+    "availability_note": "Evaluation-only: no reusable inference artifact is packaged for this result."
+  },
+  {
+    "dataset": "ChatGPT_to_Gemini",
+    "strategy": "length_only",
+    "human_support": 107,
+    "positive_support": 13,
+    "accuracy": 0.942,
+    "ai_precision": 0.667,
+    "ai_recall": 0.923,
+    "ai_f1": 0.774,
+    "false_positive_rate": 0.056,
+    "confusion_tn_fp_fn_tp": [
+      101,
+      6,
+      1,
+      12
+    ],
+    "scoring_strategy": null,
+    "available_for_scoring": false,
+    "availability_note": "Evaluation-only: no reusable inference artifact is packaged for this result."
+  },
+  {
+    "dataset": "ChatGPT_to_Gemini",
+    "strategy": "structure_only",
+    "human_support": 107,
+    "positive_support": 13,
+    "accuracy": 0.925,
+    "ai_precision": 0.6,
+    "ai_recall": 0.923,
+    "ai_f1": 0.727,
+    "false_positive_rate": 0.075,
+    "confusion_tn_fp_fn_tp": [
+      99,
+      8,
+      1,
+      12
+    ],
+    "scoring_strategy": null,
+    "available_for_scoring": false,
+    "availability_note": "Evaluation-only: no reusable inference artifact is packaged for this result."
+  },
+  {
+    "dataset": "ChatGPT_to_Gemini",
+    "strategy": "all_without_type",
+    "human_support": 107,
+    "positive_support": 13,
+    "accuracy": 0.933,
+    "ai_precision": 0.632,
+    "ai_recall": 0.923,
+    "ai_f1": 0.75,
+    "false_positive_rate": 0.065,
+    "confusion_tn_fp_fn_tp": [
+      100,
+      7,
+      1,
+      12
+    ],
+    "scoring_strategy": null,
+    "available_for_scoring": false,
+    "availability_note": "Evaluation-only: no reusable inference artifact is packaged for this result."
+  },
+  {
+    "dataset": "ChatGPT_to_Gemini",
+    "strategy": "all_with_type",
+    "human_support": 107,
+    "positive_support": 13,
+    "accuracy": 0.933,
+    "ai_precision": 0.632,
+    "ai_recall": 0.923,
+    "ai_f1": 0.75,
+    "false_positive_rate": 0.065,
+    "confusion_tn_fp_fn_tp": [
+      100,
+      7,
+      1,
+      12
+    ],
+    "scoring_strategy": null,
+    "available_for_scoring": false,
+    "availability_note": "Evaluation-only: no reusable inference artifact is packaged for this result."
+  },
+  {
+    "dataset": "ChatGPT_to_Gemini",
+    "strategy": "scaffold_only",
+    "human_support": 107,
+    "positive_support": 13,
+    "accuracy": 0.925,
+    "ai_precision": 0.625,
+    "ai_recall": 0.769,
+    "ai_f1": 0.69,
+    "false_positive_rate": 0.056,
+    "confusion_tn_fp_fn_tp": [
+      101,
+      6,
+      3,
+      10
+    ],
+    "scoring_strategy": null,
+    "available_for_scoring": false,
+    "availability_note": "Evaluation-only: no reusable inference artifact is packaged for this result."
+  },
+  {
+    "dataset": "ChatGPT_to_Gemini",
+    "strategy": "all_plus_scaffold",
+    "human_support": 107,
+    "positive_support": 13,
+    "accuracy": 0.958,
+    "ai_precision": 0.722,
+    "ai_recall": 1.0,
+    "ai_f1": 0.839,
+    "false_positive_rate": 0.047,
+    "confusion_tn_fp_fn_tp": [
+      102,
+      5,
+      0,
+      13
+    ],
+    "scoring_strategy": null,
+    "available_for_scoring": false,
+    "availability_note": "Evaluation-only: no reusable inference artifact is packaged for this result."
+  },
+  {
+    "dataset": "ChatGPT_to_Gemini",
+    "strategy": "token_plus_construction",
+    "human_support": 107,
+    "positive_support": 13,
+    "accuracy": 0.942,
+    "ai_precision": 0.667,
+    "ai_recall": 0.923,
+    "ai_f1": 0.774,
+    "false_positive_rate": 0.056,
+    "confusion_tn_fp_fn_tp": [
+      101,
+      6,
+      1,
+      12
+    ],
+    "scoring_strategy": null,
+    "available_for_scoring": false,
+    "availability_note": "Evaluation-only: no reusable inference artifact is packaged for this result."
+  },
+  {
+    "dataset": "ChatGPT_to_Gemini",
+    "strategy": "token_plus_scaffold",
+    "human_support": 107,
+    "positive_support": 13,
+    "accuracy": 0.958,
+    "ai_precision": 0.75,
+    "ai_recall": 0.923,
+    "ai_f1": 0.828,
+    "false_positive_rate": 0.037,
+    "confusion_tn_fp_fn_tp": [
+      103,
+      4,
+      1,
+      12
+    ],
+    "scoring_strategy": null,
+    "available_for_scoring": false,
+    "availability_note": "Evaluation-only: no reusable inference artifact is packaged for this result."
+  },
+  {
+    "dataset": "ChatGPT_to_Gemini",
+    "strategy": "token_and_all",
+    "human_support": 107,
+    "positive_support": 13,
+    "accuracy": 0.975,
+    "ai_precision": 0.917,
+    "ai_recall": 0.846,
+    "ai_f1": 0.88,
+    "false_positive_rate": 0.009,
+    "confusion_tn_fp_fn_tp": [
+      106,
+      1,
+      2,
+      11
+    ],
+    "scoring_strategy": null,
+    "available_for_scoring": false,
+    "availability_note": "Evaluation-only: no reusable inference artifact is packaged for this result."
+  },
+  {
+    "dataset": "ChatGPT_to_Gemini",
+    "strategy": "token_and_structure",
+    "human_support": 107,
+    "positive_support": 13,
+    "accuracy": 0.967,
+    "ai_precision": 0.909,
+    "ai_recall": 0.769,
+    "ai_f1": 0.833,
+    "false_positive_rate": 0.009,
+    "confusion_tn_fp_fn_tp": [
+      106,
+      1,
+      3,
+      10
+    ],
+    "scoring_strategy": null,
+    "available_for_scoring": false,
+    "availability_note": "Evaluation-only: no reusable inference artifact is packaged for this result."
+  },
+  {
+    "dataset": "ChatGPT_to_Gemini",
+    "strategy": "token_and_scaffold",
+    "human_support": 107,
+    "positive_support": 13,
+    "accuracy": 0.958,
+    "ai_precision": 0.9,
+    "ai_recall": 0.692,
+    "ai_f1": 0.783,
+    "false_positive_rate": 0.009,
+    "confusion_tn_fp_fn_tp": [
+      106,
+      1,
+      4,
+      9
+    ],
+    "scoring_strategy": null,
+    "available_for_scoring": false,
+    "availability_note": "Evaluation-only: no reusable inference artifact is packaged for this result."
+  },
+  {
+    "dataset": "ChatGPT_to_Gemini",
+    "strategy": "token_or_all",
+    "human_support": 107,
+    "positive_support": 13,
+    "accuracy": 0.867,
+    "ai_precision": 0.444,
+    "ai_recall": 0.923,
+    "ai_f1": 0.6,
+    "false_positive_rate": 0.14,
+    "confusion_tn_fp_fn_tp": [
+      92,
+      15,
+      1,
+      12
+    ],
+    "scoring_strategy": null,
+    "available_for_scoring": false,
+    "availability_note": "Evaluation-only: no reusable inference artifact is packaged for this result."
+  },
+  {
+    "dataset": "ChatGPT_to_Gemini",
+    "strategy": "token_all_mean",
+    "human_support": 107,
+    "positive_support": 13,
+    "accuracy": 0.975,
+    "ai_precision": 0.857,
+    "ai_recall": 0.923,
+    "ai_f1": 0.889,
+    "false_positive_rate": 0.019,
+    "confusion_tn_fp_fn_tp": [
+      105,
+      2,
+      1,
+      12
+    ],
+    "scoring_strategy": null,
+    "available_for_scoring": false,
+    "availability_note": "Evaluation-only: no reusable inference artifact is packaged for this result."
+  },
+  {
+    "dataset": "Gemini_to_ChatGPT",
+    "strategy": "raw_char",
+    "human_support": 107,
+    "positive_support": 10,
+    "accuracy": 0.966,
+    "ai_precision": 0.714,
+    "ai_recall": 1.0,
+    "ai_f1": 0.833,
+    "false_positive_rate": 0.037,
+    "confusion_tn_fp_fn_tp": [
+      103,
+      4,
+      0,
+      10
+    ],
+    "scoring_strategy": null,
+    "available_for_scoring": false,
+    "availability_note": "Evaluation-only: no reusable inference artifact is packaged for this result."
+  },
+  {
+    "dataset": "Gemini_to_ChatGPT",
+    "strategy": "token_shape",
+    "human_support": 107,
+    "positive_support": 10,
+    "accuracy": 0.889,
+    "ai_precision": 0.421,
+    "ai_recall": 0.8,
+    "ai_f1": 0.552,
+    "false_positive_rate": 0.103,
+    "confusion_tn_fp_fn_tp": [
+      96,
+      11,
+      2,
+      8
+    ],
+    "scoring_strategy": null,
+    "available_for_scoring": false,
+    "availability_note": "Evaluation-only: no reusable inference artifact is packaged for this result."
+  },
+  {
+    "dataset": "Gemini_to_ChatGPT",
+    "strategy": "ast_shape",
+    "human_support": 107,
+    "positive_support": 10,
+    "accuracy": 0.88,
+    "ai_precision": 0.409,
+    "ai_recall": 0.9,
+    "ai_f1": 0.563,
+    "false_positive_rate": 0.121,
+    "confusion_tn_fp_fn_tp": [
+      94,
+      13,
+      1,
+      9
+    ],
+    "scoring_strategy": null,
+    "available_for_scoring": false,
+    "availability_note": "Evaluation-only: no reusable inference artifact is packaged for this result."
+  },
+  {
+    "dataset": "Gemini_to_ChatGPT",
+    "strategy": "length_only",
+    "human_support": 107,
+    "positive_support": 10,
+    "accuracy": 0.94,
+    "ai_precision": 0.588,
+    "ai_recall": 1.0,
+    "ai_f1": 0.741,
+    "false_positive_rate": 0.065,
+    "confusion_tn_fp_fn_tp": [
+      100,
+      7,
+      0,
+      10
+    ],
+    "scoring_strategy": null,
+    "available_for_scoring": false,
+    "availability_note": "Evaluation-only: no reusable inference artifact is packaged for this result."
+  },
+  {
+    "dataset": "Gemini_to_ChatGPT",
+    "strategy": "structure_only",
+    "human_support": 107,
+    "positive_support": 10,
+    "accuracy": 0.889,
+    "ai_precision": 0.435,
+    "ai_recall": 1.0,
+    "ai_f1": 0.606,
+    "false_positive_rate": 0.121,
+    "confusion_tn_fp_fn_tp": [
+      94,
+      13,
+      0,
+      10
+    ],
+    "scoring_strategy": null,
+    "available_for_scoring": false,
+    "availability_note": "Evaluation-only: no reusable inference artifact is packaged for this result."
+  },
+  {
+    "dataset": "Gemini_to_ChatGPT",
+    "strategy": "all_without_type",
+    "human_support": 107,
+    "positive_support": 10,
+    "accuracy": 0.932,
+    "ai_precision": 0.556,
+    "ai_recall": 1.0,
+    "ai_f1": 0.714,
+    "false_positive_rate": 0.075,
+    "confusion_tn_fp_fn_tp": [
+      99,
+      8,
+      0,
+      10
+    ],
+    "scoring_strategy": null,
+    "available_for_scoring": false,
+    "availability_note": "Evaluation-only: no reusable inference artifact is packaged for this result."
+  },
+  {
+    "dataset": "Gemini_to_ChatGPT",
+    "strategy": "all_with_type",
+    "human_support": 107,
+    "positive_support": 10,
+    "accuracy": 0.932,
+    "ai_precision": 0.556,
+    "ai_recall": 1.0,
+    "ai_f1": 0.714,
+    "false_positive_rate": 0.075,
+    "confusion_tn_fp_fn_tp": [
+      99,
+      8,
+      0,
+      10
+    ],
+    "scoring_strategy": null,
+    "available_for_scoring": false,
+    "availability_note": "Evaluation-only: no reusable inference artifact is packaged for this result."
+  },
+  {
+    "dataset": "Gemini_to_ChatGPT",
+    "strategy": "scaffold_only",
+    "human_support": 107,
+    "positive_support": 10,
+    "accuracy": 0.923,
+    "ai_precision": 0.526,
+    "ai_recall": 1.0,
+    "ai_f1": 0.69,
+    "false_positive_rate": 0.084,
+    "confusion_tn_fp_fn_tp": [
+      98,
+      9,
+      0,
+      10
+    ],
+    "scoring_strategy": null,
+    "available_for_scoring": false,
+    "availability_note": "Evaluation-only: no reusable inference artifact is packaged for this result."
+  },
+  {
+    "dataset": "Gemini_to_ChatGPT",
+    "strategy": "all_plus_scaffold",
+    "human_support": 107,
+    "positive_support": 10,
+    "accuracy": 0.983,
+    "ai_precision": 0.833,
+    "ai_recall": 1.0,
+    "ai_f1": 0.909,
+    "false_positive_rate": 0.019,
+    "confusion_tn_fp_fn_tp": [
+      105,
+      2,
+      0,
+      10
+    ],
+    "scoring_strategy": null,
+    "available_for_scoring": false,
+    "availability_note": "Evaluation-only: no reusable inference artifact is packaged for this result."
+  },
+  {
+    "dataset": "Gemini_to_ChatGPT",
+    "strategy": "token_plus_construction",
+    "human_support": 107,
+    "positive_support": 10,
+    "accuracy": 0.932,
+    "ai_precision": 0.556,
+    "ai_recall": 1.0,
+    "ai_f1": 0.714,
+    "false_positive_rate": 0.075,
+    "confusion_tn_fp_fn_tp": [
+      99,
+      8,
+      0,
+      10
+    ],
+    "scoring_strategy": null,
+    "available_for_scoring": false,
+    "availability_note": "Evaluation-only: no reusable inference artifact is packaged for this result."
+  },
+  {
+    "dataset": "Gemini_to_ChatGPT",
+    "strategy": "token_plus_scaffold",
+    "human_support": 107,
+    "positive_support": 10,
+    "accuracy": 0.932,
+    "ai_precision": 0.556,
+    "ai_recall": 1.0,
+    "ai_f1": 0.714,
+    "false_positive_rate": 0.075,
+    "confusion_tn_fp_fn_tp": [
+      99,
+      8,
+      0,
+      10
+    ],
+    "scoring_strategy": null,
+    "available_for_scoring": false,
+    "availability_note": "Evaluation-only: no reusable inference artifact is packaged for this result."
+  },
+  {
+    "dataset": "Gemini_to_ChatGPT",
+    "strategy": "token_and_all",
+    "human_support": 107,
+    "positive_support": 10,
+    "accuracy": 0.974,
+    "ai_precision": 0.889,
+    "ai_recall": 0.8,
+    "ai_f1": 0.842,
+    "false_positive_rate": 0.009,
+    "confusion_tn_fp_fn_tp": [
+      106,
+      1,
+      2,
+      8
+    ],
+    "scoring_strategy": null,
+    "available_for_scoring": false,
+    "availability_note": "Evaluation-only: no reusable inference artifact is packaged for this result."
+  },
+  {
+    "dataset": "Gemini_to_ChatGPT",
+    "strategy": "token_and_structure",
+    "human_support": 107,
+    "positive_support": 10,
+    "accuracy": 0.974,
+    "ai_precision": 0.889,
+    "ai_recall": 0.8,
+    "ai_f1": 0.842,
+    "false_positive_rate": 0.009,
+    "confusion_tn_fp_fn_tp": [
+      106,
+      1,
+      2,
+      8
+    ],
+    "scoring_strategy": null,
+    "available_for_scoring": false,
+    "availability_note": "Evaluation-only: no reusable inference artifact is packaged for this result."
+  },
+  {
+    "dataset": "Gemini_to_ChatGPT",
+    "strategy": "token_and_scaffold",
+    "human_support": 107,
+    "positive_support": 10,
+    "accuracy": 0.974,
+    "ai_precision": 0.889,
+    "ai_recall": 0.8,
+    "ai_f1": 0.842,
+    "false_positive_rate": 0.009,
+    "confusion_tn_fp_fn_tp": [
+      106,
+      1,
+      2,
+      8
+    ],
+    "scoring_strategy": null,
+    "available_for_scoring": false,
+    "availability_note": "Evaluation-only: no reusable inference artifact is packaged for this result."
+  },
+  {
+    "dataset": "Gemini_to_ChatGPT",
+    "strategy": "token_or_all",
+    "human_support": 107,
+    "positive_support": 10,
+    "accuracy": 0.846,
+    "ai_precision": 0.357,
+    "ai_recall": 1.0,
+    "ai_f1": 0.526,
+    "false_positive_rate": 0.168,
+    "confusion_tn_fp_fn_tp": [
+      89,
+      18,
+      0,
+      10
+    ],
+    "scoring_strategy": null,
+    "available_for_scoring": false,
+    "availability_note": "Evaluation-only: no reusable inference artifact is packaged for this result."
+  },
+  {
+    "dataset": "Gemini_to_ChatGPT",
+    "strategy": "token_all_mean",
+    "human_support": 107,
+    "positive_support": 10,
+    "accuracy": 0.957,
+    "ai_precision": 0.667,
+    "ai_recall": 1.0,
+    "ai_f1": 0.8,
+    "false_positive_rate": 0.047,
+    "confusion_tn_fp_fn_tp": [
+      102,
+      5,
+      0,
+      10
+    ],
+    "scoring_strategy": null,
+    "available_for_scoring": false,
+    "availability_note": "Evaluation-only: no reusable inference artifact is packaged for this result."
+  }
+]

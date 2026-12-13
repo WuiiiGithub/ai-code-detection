@@ -1,13 +1,20 @@
 from contextlib import asynccontextmanager
+import json
 from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, Request
 
-from app.scoring import load_char_model, score_clox, score_mod_clox
+from app.scoring import (
+    STRATEGY_BENCHMARKS,
+    load_char_model,
+    score_clox,
+    score_mod_clox,
+)
 from app.schemas import AnalyzeRequest
 
 MODEL_PATH = Path(__file__).resolve().parents[1] / "models" / "clox_char_format_lr.joblib"
+STRATEGY_CATALOG_PATH = Path(__file__).with_name("strategy_catalog.json")
 
 
 @asynccontextmanager
@@ -37,6 +44,7 @@ def health(request: Request) -> dict[str, Any]:
 
 @app.get("/v1/models")
 def models() -> dict[str, Any]:
+    research_candidates = json.loads(STRATEGY_CATALOG_PATH.read_text())
     return {
         "clox": {
             "version": "clox-char-format-lr-v1",
@@ -51,19 +59,15 @@ def models() -> dict[str, Any]:
             },
         },
         "mod-clox": {
-            "version": "mod-clox-char-stylo-v1",
-            "scope": "Short Python DSA/lab programs with at least 12 non-empty lines.",
-            "benchmark": {
-                "split": "Python DSA corpus",
-                "human_examples": 114,
-                "positive_labeled_examples": 20,
-                "accuracy": 0.933,
-                "ai_f1": 0.727,
-                "false_positive_rate": 0.009,
-            },
+            "version": "mod-clox-candidate-strategies-v2",
+            "scope": "Short Python DSA/lab programs.",
+            "default_strategy": "all",
+            "available_strategies": STRATEGY_BENCHMARKS,
+            "research_candidates_over_80_accuracy": research_candidates,
         },
         "limitations": [
             "Benchmark positives include repository-level proxies, not verified per-file AI authorship.",
+            "Several high-accuracy DSA rows are evaluation-only results from tiny source-transfer splits and do not have a packaged inference model.",
             "All returned scores are uncalibrated model scores, not reliable authorship probabilities.",
             "Do not use these scores as the sole basis for employment, academic, or disciplinary decisions.",
         ],
@@ -74,7 +78,12 @@ def models() -> dict[str, Any]:
 def analyze(payload: AnalyzeRequest, request: Request) -> dict[str, Any]:
     char_model = request.app.state.char_model
     if payload.model == "mod-clox":
-        return score_mod_clox(payload.code or "", char_model)
+        return score_mod_clox(
+            payload.code or "",
+            char_model,
+            payload.threshold,
+            payload.strategy,
+        )
 
     files = (
         [{"path": "<input>", "code": payload.code}]
@@ -84,4 +93,4 @@ def analyze(payload: AnalyzeRequest, request: Request) -> dict[str, Any]:
             for source in payload.files or []
         ]
     )
-    return score_clox(files, char_model)
+    return score_clox(files, char_model, payload.threshold)

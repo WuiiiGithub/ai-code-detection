@@ -68,3 +68,5 @@ Use the API for research or cautious triage only. Do not use its scores as the s
 ```bash
 python -m unittest discover -s tests -v
 ```
+
+The local `.research/` archive contains the full analysis documents, research scripts, input datasets, and benchmark result files. It is intentionally excluded from Git.

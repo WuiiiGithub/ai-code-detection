@@ -43,6 +43,34 @@ class ScoringTests(unittest.TestCase):
         self.assertEqual(result["calibration_status"], "uncalibrated")
         self.assertEqual(result["lora_adapted"]["status"], "not_configured")
 
+    def test_clox_ast_transform_removes_format_and_comment_variance(self) -> None:
+        compact = (
+            "def calculate_total(values):\n"
+            "    total=0\n"
+            "    for value in values:\n"
+            "        total+=value\n"
+            "    return total\n"
+        )
+        reformatted = (
+            "# explanatory comment\n"
+            "def calculate_total ( values ) :\n"
+            "    total = 0\n"
+            "    for value in values :\n"
+            "        total += value\n"
+            "    return total\n"
+        )
+        compact_score = score_clox(
+            [{"path": "compact.py", "code": compact}],
+            self.model,
+            0.5,
+        )["ai_probability_estimate"]
+        transformed_score = score_clox(
+            [{"path": "reformatted.py", "code": reformatted}],
+            self.model,
+            0.5,
+        )["ai_probability_estimate"]
+        self.assertAlmostEqual(compact_score, transformed_score, places=12)
+
     def test_clox_lora_candidate_uses_base_score_and_aggregates_files(self) -> None:
         class FakeLoraDetector:
             def __init__(self) -> None:

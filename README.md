@@ -2,7 +2,7 @@
 
 This repository exposes two separate Python scoring profiles:
 
-- **`clox`**: format-normalized character n-gram logistic regression for large Python projects. It scores each file and returns the arithmetic mean across scored files.
+- **`clox`**: AST-format-normalized character n-gram logistic regression for large Python projects. It scores each file and returns the arithmetic mean across scored files; this small-data research score has no validated performance claim.
 - **`mod-clox`**: the tested character-LR plus stylometric hybrid for short Python DSA/lab programs. The stylometric component requires at least 12 non-empty lines; otherwise the API abstains instead of inventing a hybrid score.
 
 The two modes are selected explicitly in each request; they are not one universal detector. The service never executes submitted code.
@@ -47,20 +47,15 @@ Project:
 }
 ```
 
-Responses include `ai_probability_estimate`, `human_probability_estimate`, `prediction`, the request threshold, `calibration_status`, model-specific evidence, and candidate agreement. With `strategy: "all"`, `mod-clox` returns `format_char_lr`, `pure_stylo_lr`, `char_stylo_mean`, and `lora_adapted`; the LoRA candidate is explicitly `not_configured` until a locally trained adapter is loaded. It also reports comment density and the known comment handling of each feature family. If a program is too short for the stylometric model, affected strategy outputs are `insufficient_evidence`. `GET /v1/models` lists all DSA report rows above 80% accuracy and marks which have packaged inference implementations; high-scoring source-transfer rows are evaluation-only.
+Responses include `ai_probability_estimate`, `human_probability_estimate`, `prediction`, the request threshold, `calibration_status`, model-specific evidence, and candidate agreement. `clox` responses identify the AST normalization applied before scoring. With `strategy: "all"`, `mod-clox` returns `format_char_lr`, `pure_stylo_lr`, `char_stylo_mean`, and `lora_adapted`; the LoRA candidate is explicitly `not_configured` until a locally trained adapter is loaded. It also reports comment density and the known comment handling of each feature family. If a program is too short for the stylometric model, affected strategy outputs are `insufficient_evidence`. `GET /v1/models` marks historical benchmark candidates as exploratory; they are not validated inference claims.
 
-## Model selection and reported results
+## Performance status
 
-| API strategy | Reported evaluation |
-|---|---|
-| `clox` / format-normalized character LR | 140 historical human files + 9 external repository-level positive proxies: 96.6% accuracy, 76.2% AI F1, 2.9% FPR |
-| `mod-clox` / `format_char_lr` | Python DSA corpus, 114 human + 20 AI-labeled examples: 86.6% accuracy, 43.8% AI F1, 4.4% FPR |
-| `mod-clox` / `pure_stylo_lr` | Same corpus: 88.8% accuracy, 40.0% AI F1, 0% FPR; evaluated at threshold 0.60 |
-| `mod-clox` / `char_stylo_mean` | Same corpus: 93.3% accuracy, 72.7% AI F1, 0.9% FPR |
+**There is no validated real-world accuracy claim for either model.** Earlier headline metrics are withdrawn as evidence of deployment performance. In particular, the `clox` result of 96.6% accuracy came from 140 historical human files and only 9 positive files labeled by repository-level AI provenance (from 2 repositories); those labels do not establish authorship of each file. The fitted character n-gram logistic model used only 8 human and 8 AI-labeled calibration files. This is too little and too confounded to support a reliable performance claim. `/v1/models` now marks the evaluation exploratory and omits that headline accuracy.
 
-These are small, source-specific research evaluations, not estimates of performance on every repository, assignment, or contemporary student population. The nine `clox` positive examples are repository-level proxies, not verified AI-written files. DSA labels also depend on corpus/source assumptions.
+The DSA reports also contain small, source-dependent or task-dependent comparisons. For example, the reported Python DSA hybrid evaluation used 114 human and 20 AI-labeled examples; direct-source transfer rows used only 10-13 positive examples and reused historical human controls. Treat these numbers as leads for further study, not expected accuracy or evidence about individual authorship.
 
-`mod-clox` uses the Char+Stylo result from the general Python DSA corpus rather than the higher-scoring direct ChatGPT/Gemini transfer rows: those transfer rows contain only 10-13 held-out AI snippets per direction and reuse the same historical human controls, so they are not a sound basis for a general student-program model. The shared character model was trained from only 8 pre-2020 human files and 8 AI-labeled calibration files; this is a research prototype, not a production-grade training set.
+`mod-clox` retains the Char+Stylo candidate from the general Python DSA corpus rather than promoting the higher-scoring direct ChatGPT/Gemini transfer rows. The shared character model was trained from only 8 pre-2020 human files and 8 AI-labeled calibration files; this is a research prototype, not a production-grade training set.
 
 The sample verbose-comment BFS case exposed a root cause: AST formatting normalization removes comments before character-LR scoring, while the stylometric component gives comment ratio a negative coefficient (`-0.2291`). Thus verbose comments do not help the current score and can push the style score downward. The API now returns comment diagnostics and every packaged strategy separately rather than hiding this disagreement. Do not tune a threshold to one example and interpret it as validated performance.
 
@@ -111,4 +106,4 @@ For `mod-clox`, select the adapter explicitly with `"strategy": "lora_adapted"` 
 python -m unittest discover -s tests -v
 ```
 
-The local `.research/` archive contains the model card, analysis documents, research scripts, input datasets, benchmark outputs, review database, training reports, and adapter artifacts. It is intentionally excluded from Git.
+The local `.research/` archive contains the model card, analysis documents (including the transform-first evidence correction), research scripts, input datasets, benchmark outputs, review database, training reports, and adapter artifacts. It is intentionally excluded from Git.

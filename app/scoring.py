@@ -376,6 +376,18 @@ def score_clox(
     context_before: str = "",
     context_after: str = "",
 ) -> dict[str, Any]:
+    preprocessing = {
+        "applied": "python_ast_unparse",
+        "details": (
+            "Parse Python and unparse its AST before character n-gram scoring; "
+            "comments and source formatting are discarded."
+        ),
+        "fallback": (
+            "Dedent and trim source if normalization fails; files rejected by "
+            "the Python parser are not scored."
+        ),
+        "evaluation_status": "exploratory_unvalidated",
+    }
     results: list[dict[str, Any]] = []
     scored_probabilities: list[float] = []
     lora_probabilities: list[float] = []
@@ -486,6 +498,7 @@ def score_clox(
             "prediction": None,
             "threshold": threshold,
             "calibration_status": "uncalibrated",
+            "preprocessing": preprocessing,
             "scored_files": 0,
             "lora_adapted": lora_result,
             "files": results,
@@ -501,6 +514,7 @@ def score_clox(
         "prediction": "AI-like" if probability >= threshold else "human-like",
         "threshold": threshold,
         "calibration_status": "uncalibrated",
+        "preprocessing": preprocessing,
         "aggregation": (
             "arithmetic mean of per-file model scores; not calibrated as a "
             "project-level posterior"

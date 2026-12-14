@@ -76,6 +76,15 @@ class ApiTests(unittest.TestCase):
             catalog = client.get("/v1/models").json()
             self.assertIn("clox", catalog)
             self.assertIn("mod-clox", catalog)
+            self.assertEqual(
+                catalog["clox"]["benchmark"]["status"],
+                "exploratory_proxy_evaluation_not_validated",
+            )
+            self.assertNotIn("accuracy", catalog["clox"]["benchmark"])
+            self.assertIsNone(catalog["clox"]["benchmark"]["performance_claim"])
+            self.assertTrue(
+                any("96.6%" in item for item in catalog["limitations"])
+            )
             self.assertFalse(catalog["clox_lora_adapted"]["configured"])
             self.assertGreaterEqual(
                 len(catalog["mod-clox"]["research_candidates_over_80_accuracy"]),
@@ -131,6 +140,14 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(body["model"], "clox")
         self.assertEqual(body["scored_files"], 1)
         self.assertEqual(len(body["files"]), 1)
+        self.assertEqual(
+            body["preprocessing"]["applied"],
+            "python_ast_unparse",
+        )
+        self.assertEqual(
+            body["preprocessing"]["evaluation_status"],
+            "exploratory_unvalidated",
+        )
         self.assertEqual(body["lora_adapted"]["status"], "not_configured")
         self.assertEqual(body["threshold"], 0.1)
         self.assertEqual(body["prediction"], "AI-like")
